@@ -2,7 +2,7 @@ module.exports = [
     {
         slug: '',
         title: 'QR Code Generator',
-        description: 'Free, private QR code generator. Create QR codes for URLs, WiFi, contacts, email, and more. No tracking, no ads, runs entirely in your browser.',
+        description: 'Free, private QR code generator. Create QR codes for URLs, WiFi, contacts, email, and more. No ads, no signup, runs entirely in your browser.',
         shortTitle: 'QR Code Generator',
         ogDescription: 'Free, private QR code generator. Create QR codes for URLs, WiFi, contacts, email, and more.',
         h1: 'QR Code Generator',
@@ -32,7 +32,7 @@ module.exports = [
         <li><strong>Cafes &amp; restaurants:</strong> place on tables or at the counter</li>
         <li><strong>Offices &amp; coworking spaces:</strong> onboard guests instantly</li>
     </ul>
-    <p>Your data never leaves your browser. No signup, no tracking, no server-side processing.</p>
+    <p>Your network details never leave your browser. No signup, no server-side processing.</p>
 </section>`,
     },
     {
@@ -80,7 +80,7 @@ module.exports = [
         <li><strong>Customer support:</strong> print on product manuals or warranty cards</li>
         <li><strong>Event follow-ups:</strong> pre-fill the subject line for easy sorting</li>
     </ul>
-    <p>Runs entirely in your browser. No data is stored or sent anywhere.</p>
+    <p>Runs entirely in your browser. What you enter is never stored or sent anywhere.</p>
 </section>`,
     },
     {
@@ -105,7 +105,7 @@ module.exports = [
         <li><strong>RSVP systems:</strong> scan to confirm attendance via text</li>
         <li><strong>Two-way communication:</strong> faster than email for quick replies</li>
     </ul>
-    <p>No data leaves your browser. Free, private, no account needed.</p>
+    <p>What you enter never leaves your browser. Free, private, no account needed.</p>
 </section>`,
     },
     {
@@ -129,7 +129,7 @@ module.exports = [
         <li><strong>Flyers &amp; posters:</strong> add a scannable number for inquiries</li>
         <li><strong>Product packaging:</strong> instant access to support hotlines</li>
     </ul>
-    <p>Runs entirely in your browser. No data is stored or transmitted.</p>
+    <p>Runs entirely in your browser. What you enter is never stored or transmitted.</p>
 </section>`,
     },
 ];

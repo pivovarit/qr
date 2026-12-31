@@ -34,7 +34,14 @@ describe('vcard format', () => {
 
     it('produces a clean card with no special characters (backward compatible)', () => {
         const out = presets.vcard.format({ name: 'John Doe', phone: '+1234567890', email: 'john@example.com' });
-        assert.equal(out, 'BEGIN:VCARD\nVERSION:3.0\nFN:John Doe\nTEL:+1234567890\nEMAIL:john@example.com\nEND:VCARD');
+        assert.equal(out, 'BEGIN:VCARD\nVERSION:3.0\nN:Doe;John;;;\nFN:John Doe\nTEL:+1234567890\nEMAIL:john@example.com\nEND:VCARD');
+    });
+
+    it('derives the required N field from the full name', () => {
+        const n = name => presets.vcard.format({ name }).match(/^N:.*$/m)[0];
+        assert.equal(n('Mary Jane Watson'), 'N:Watson;Mary Jane;;;');
+        assert.equal(n('Cher'), 'N:;Cher;;;');
+        assert.equal(n('John Doe;Jr'), 'N:Doe\\;Jr;John;;;');
     });
 
     it('does not escape TEL/EMAIL/URL values', () => {

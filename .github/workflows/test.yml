@@ -14,4 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test qr.test.js
+      - run: node --test
+      - name: Generated pages are up to date
+        run: node scripts/build.js && git diff --exit-code

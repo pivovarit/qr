@@ -1,10 +1,8 @@
 const presets = window.QRPresets;
 
-const presetSelect = document.getElementById('presetSelect');
 const pathSegments = window.location.pathname.split('/').filter(Boolean);
 const pathPreset = (pathSegments.pop() || '').replace(/\.html?$/, '').toLowerCase();
-const fixedPreset = (pathPreset && presets[pathPreset]) ? pathPreset : null;
-const currentPreset = () => fixedPreset || (presetSelect ? presetSelect.value : 'text');
+const preset = presets[pathPreset] || presets.text;
 const inputGroup = document.getElementById('inputGroup');
 const qrContainer = document.getElementById('qrcode');
 const qrFrame = document.getElementById('qrFrame');
@@ -48,8 +46,9 @@ const ERROR_LEVELS = {
 };
 
 panelHeader.addEventListener('click', () => {
-    panelHeader.classList.toggle('expanded');
-    panelContent.classList.toggle('expanded');
+    const expanded = panelHeader.classList.toggle('expanded');
+    panelContent.classList.toggle('expanded', expanded);
+    panelHeader.setAttribute('aria-expanded', expanded);
 });
 
 sizeSlider.addEventListener('input', () => {
@@ -57,10 +56,12 @@ sizeSlider.addEventListener('input', () => {
     refreshQRCode();
 });
 
+// The payload on screen. It can come from a share link rather than the form, so
+// restyling and re-sharing must use this instead of re-reading the form.
+let currentText = null;
+
 function refreshQRCode() {
-    if (document.querySelector('#qrcode canvas')) {
-        generateQRCode();
-    }
+    renderQRFromText(currentText);
 }
 
 fgColor.addEventListener('input', refreshQRCode);
@@ -81,14 +82,14 @@ gradientToggle.addEventListener('change', () => {
 gradientFrom.addEventListener('input', refreshQRCode);
 gradientTo.addEventListener('input', refreshQRCode);
 
-function createInputFields(presetKey) {
-    const preset = presets[presetKey];
+function createInputFields() {
     inputGroup.innerHTML = '';
 
     preset.fields.forEach(field => {
         if (field.type === 'select') {
             const select = document.createElement('select');
             select.id = field.id;
+            select.setAttribute('aria-label', field.label);
             field.options.forEach(opt => {
                 const option = document.createElement('option');
                 option.value = opt.value;
@@ -122,7 +123,6 @@ function createInputFields(presetKey) {
 }
 
 function collectFormValues() {
-    const preset = presets[currentPreset()];
     const values = {};
     preset.fields.forEach(field => {
         const el = document.getElementById(field.id);
@@ -132,7 +132,6 @@ function collectFormValues() {
 }
 
 function isFormValid() {
-    const preset = presets[currentPreset()];
     const values = collectFormValues();
 
     const firstField = preset.fields[0];
@@ -148,20 +147,20 @@ function regenerateIfValid() {
 }
 
 function clearQRCode() {
+    currentText = null;
+    hideQRCode();
+}
+
+function hideQRCode() {
     qrContainer.innerHTML = '';
     qrFrame.classList.remove('visible');
     styleSwitch.classList.remove('visible');
     actionButtons.classList.remove('visible');
 }
 
-if (presetSelect) {
-    presetSelect.addEventListener('change', () => {
-        createInputFields(presetSelect.value);
-    });
-}
-
 function renderQRFromText(text) {
     if (!text) return;
+    currentText = text;
 
     const size = parseInt(sizeSlider.value);
 
@@ -185,7 +184,7 @@ function renderQRFromText(text) {
         }
         new QRCode(qrContainer, qrOptions);
     } catch (err) {
-        clearQRCode();
+        hideQRCode();
         showFeedback('Text is too long for a QR code - try shorter input or lower error correction', { duration: 4000, isError: true });
         return;
     }
@@ -198,9 +197,7 @@ function renderQRFromText(text) {
 }
 
 function generateQRCode() {
-    const preset = presets[currentPreset()];
-    const values = collectFormValues();
-    renderQRFromText(preset.format(values));
+    renderQRFromText(preset.format(collectFormValues()));
 }
 
 function getExportCanvas() {
@@ -208,7 +205,7 @@ function getExportCanvas() {
     if (!canvas) return null;
     if (!includeBorder.checked) return canvas;
 
-    const padding = 16;
+    const padding = QRCode.quietZone(canvas.width, Number(canvas.dataset.modules));
     const padded = document.createElement('canvas');
     padded.width = canvas.width + padding * 2;
     padded.height = canvas.height + padding * 2;
@@ -233,6 +230,9 @@ function hideCoffeePopup() {
 }
 
 coffeeDismiss.addEventListener('click', hideCoffeePopup);
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hideCoffeePopup();
+});
 coffeeOverlay.addEventListener('click', (e) => {
     if (e.target === coffeeOverlay) hideCoffeePopup();
 });
@@ -275,13 +275,10 @@ copyBtn.addEventListener('click', async () => {
 });
 
 shareBtn.addEventListener('click', async () => {
-    const preset = presets[currentPreset()];
-    const values = collectFormValues();
-    const text = preset.format(values);
-    if (!text) return;
+    if (!currentText) return;
 
     const query = QRShare.buildShareQuery({
-        text,
+        text: currentText,
         fg: fgColor.value,
         bg: bgColor.value,
         size: sizeSlider.value,
@@ -292,7 +289,8 @@ shareBtn.addEventListener('click', async () => {
             : null
     });
 
-    const shareUrl = window.location.origin + window.location.pathname + '?' + query;
+    // The payload may hold secrets (WiFi passwords): a fragment is never sent to the server.
+    const shareUrl = window.location.origin + window.location.pathname + '#' + query;
 
     try {
         await navigator.clipboard.writeText(shareUrl);
@@ -302,10 +300,10 @@ shareBtn.addEventListener('click', async () => {
     }
 });
 
-createInputFields(currentPreset());
+createInputFields();
 
 function initFromUrlParams() {
-    const params = new URLSearchParams(window.location.search);
+    const params = QRShare.readShareParams(window.location.search, window.location.hash);
     const urlParam = params.get('url');
 
     if (!urlParam) return;
@@ -320,29 +318,14 @@ function initFromUrlParams() {
         }
     }
 
-    if (params.get('fg')) {
-        const fg = params.get('fg');
-        fgColor.value = fg.startsWith('#') ? fg : '#' + fg;
-    }
-    if (params.get('bg')) {
-        const bg = params.get('bg');
-        bgColor.value = bg.startsWith('#') ? bg : '#' + bg;
-    }
-    if (params.get('size')) {
-        const size = parseInt(params.get('size'));
-        if (size >= 128 && size <= 1024) {
-            sizeSlider.value = size;
-            sizeValue.textContent = size + 'px';
-        }
-    }
-    if (params.get('ecl')) {
-        const ecl = params.get('ecl').toUpperCase();
-        if (['L', 'M', 'Q', 'H'].includes(ecl)) {
-            errorLevel.value = ecl;
-        }
-    }
-
     const shared = QRShare.parseShareQuery(params);
+    if (shared.fg) fgColor.value = shared.fg;
+    if (shared.bg) bgColor.value = shared.bg;
+    if (shared.size) {
+        sizeSlider.value = shared.size;
+        sizeValue.textContent = sizeSlider.value + 'px';
+    }
+    if (shared.ecl) errorLevel.value = shared.ecl;
     if (shared.style) {
         const styleBtn = styleSwitch.querySelector(`.style-option[data-style="${shared.style}"]`);
         if (styleBtn) {
@@ -373,3 +356,6 @@ function initFromUrlParams() {
 }
 
 initFromUrlParams();
+
+// Opening a share link over an already open page only changes the fragment.
+window.addEventListener('hashchange', () => window.location.reload());

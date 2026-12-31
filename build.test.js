@@ -2,6 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { render, pages } = require('./scripts/build.js');
 
 const home = pages.find(p => p.slug === '');
@@ -64,5 +65,42 @@ describe('og image asset', () => {
         const height = buf.readUInt32BE(20);
         assert.equal(width, 1200);
         assert.equal(height, 630);
+    });
+});
+
+describe('analytics', () => {
+    function reported(href, referrer) {
+        const script = render(home).match(/<script>([\s\S]*?)<\/script>/)[1];
+        const window = { addEventListener: (_, fn) => fn() };
+        vm.runInNewContext(script + '\n;window.dataLayer = dataLayer;', {
+            window, URL, location: { href }, get dataLayer() { return window.dataLayer; },
+            document: { referrer, createElement: () => ({}), head: { appendChild() {} } }
+        });
+        const config = [...window.dataLayer].map(args => [...args]).find(args => args[0] === 'config');
+        return config[2] || {};
+    }
+
+    it('strips the QR payload from the reported page URL but keeps campaign params', () => {
+        const { page_location } = reported('https://qr.test/wifi/?utm_source=x&url=hunter2#url=hunter2', '');
+        assert.equal(page_location, 'https://qr.test/wifi/?utm_source=x');
+    });
+
+    it('strips the QR payload from the reported referrer', () => {
+        const { page_referrer } = reported('https://qr.test/', 'https://qr.test/wifi/?url=hunter2');
+        assert.equal(page_referrer, 'https://qr.test/wifi/');
+    });
+
+    it('does not claim "no tracking" while analytics is loaded', () => {
+        for (const page of pages) assert.doesNotMatch(render(page), /no tracking/i);
+    });
+});
+
+describe('accessibility markup', () => {
+    it('ties the options button to its panel, initially collapsed', () => {
+        assert.match(render(home), /id="panelHeader" aria-expanded="false" aria-controls="panelContent"/);
+    });
+
+    it('announces feedback messages', () => {
+        assert.match(render(home), /id="copyFeedback" role="status" aria-live="polite"/);
     });
 });

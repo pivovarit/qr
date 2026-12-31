@@ -33,6 +33,14 @@
         return p.toString();
     }
 
+    // Share links carry their params in the fragment; older links and embeds use the
+    // query string. The fragment wins when both are present.
+    function readShareParams(search, hash) {
+        const params = new URLSearchParams(search);
+        new URLSearchParams(hash.replace(/^#/, '')).forEach((value, key) => params.set(key, value));
+        return params;
+    }
+
     function parseShareQuery(query) {
         const p = query instanceof URLSearchParams ? query : new URLSearchParams(query);
         const out = {};
@@ -63,7 +71,7 @@
         return out;
     }
 
-    const QRShare = { buildShareQuery, parseShareQuery };
+    const QRShare = { buildShareQuery, parseShareQuery, readShareParams };
     global.QRShare = QRShare;
 
     if (typeof define === 'function' && define.amd) {

@@ -360,3 +360,15 @@ describe('version selection monotonicity', () => {
         }
     });
 });
+
+describe('quiet zone', () => {
+    it('is at least 4 modules wide at every size', () => {
+        for (const size of [128, 256, 1024]) {
+            for (const modules of [21, 29, 177]) {
+                const zone = QRCode.quietZone(size, modules);
+                assert.ok(Number.isInteger(zone));
+                assert.ok(zone >= 4 * size / modules && zone < 4 * size / modules + 1);
+            }
+        }
+    });
+});

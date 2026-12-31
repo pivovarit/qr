@@ -15,6 +15,14 @@
         .replace(/,/g, '\\,')
         .replace(/;/g, '\\;');
 
+    // vCard 3.0 requires a structured N (family;given;...). We only have a full name,
+    // so treat the last word as the family name.
+    const vcardName = (fullName) => {
+        const given = fullName.trim().split(/\s+/);
+        const family = given.length > 1 ? given.pop() : '';
+        return `${vcardEsc(family)};${vcardEsc(given.join(' '))};;;`;
+    };
+
     // Encode an addr-spec for a mailto: URI (RFC 6068) without encoding the '@'
     // separator, so ordinary addresses round-trip unchanged.
     const encodeAddr = (a) => (a || '').split('@').map(encodeURIComponent).join('@');
@@ -30,7 +38,7 @@
             fields: [
                 { id: 'ssid', type: 'text', placeholder: 'Network name (SSID)' },
                 { id: 'password', type: 'text', placeholder: 'Password' },
-                { id: 'encryption', type: 'select', options: [
+                { id: 'encryption', type: 'select', label: 'Encryption', options: [
                     { value: 'WPA', label: 'WPA/WPA2' },
                     { value: 'WEP', label: 'WEP' },
                     { value: 'nopass', label: 'None' }
@@ -56,7 +64,7 @@
             ],
             format: (values) => {
                 let vcard = 'BEGIN:VCARD\nVERSION:3.0\n';
-                if (values.name) vcard += `FN:${vcardEsc(values.name)}\n`;
+                if (values.name) vcard += `N:${vcardName(values.name)}\nFN:${vcardEsc(values.name)}\n`;
                 if (values.title) vcard += `TITLE:${vcardEsc(values.title)}\n`;
                 if (values.org) vcard += `ORG:${vcardEsc(values.org)}\n`;
                 if (values.phone) vcard += `TEL:${values.phone}\n`;

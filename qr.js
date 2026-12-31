@@ -580,6 +580,11 @@
                (r >= size - 7 && c < 7);
     }
 
+    // The spec requires a blank margin of at least 4 modules around the symbol.
+    function quietZone(canvasSize, modules) {
+        return Math.ceil(4 * canvasSize / modules);
+    }
+
     function renderToCanvas(container, text, options = {}) {
         const width = options.width || 256;
         const height = options.height || 256;
@@ -596,6 +601,7 @@
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
+        canvas.dataset.modules = qr.size;
         const ctx = canvas.getContext('2d');
 
         ctx.fillStyle = colorLight;
@@ -640,19 +646,6 @@
                     ctx.beginPath();
                     ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
                     ctx.fill();
-                } else if (style === 'rounded' && !useClassic) {
-                    const radius = Math.min(w, h) * 0.35;
-                    ctx.beginPath();
-                    ctx.moveTo(x + radius, y);
-                    ctx.lineTo(x + w - radius, y);
-                    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-                    ctx.lineTo(x + w, y + h - radius);
-                    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-                    ctx.lineTo(x + radius, y + h);
-                    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-                    ctx.lineTo(x, y + radius);
-                    ctx.quadraticCurveTo(x, y, x + radius, y);
-                    ctx.fill();
                 } else if (style === 'diamond' && !useClassic) {
                     const cx = x + w / 2;
                     const cy = y + h / 2;
@@ -686,6 +679,7 @@
     QRCode.CorrectLevel = ECL;
     QRCode.generate = generate;
     QRCode.renderToCanvas = renderToCanvas;
+    QRCode.quietZone = quietZone;
 
     global.QRCode = QRCode;
 

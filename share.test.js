@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { buildShareQuery, parseShareQuery } = require('./share.js');
+const { buildShareQuery, parseShareQuery, readShareParams } = require('./share.js');
 
 describe('buildShareQuery', () => {
     it('omits customization left at defaults, keeping only url', () => {
@@ -64,5 +64,21 @@ describe('round-trip: Dots + gradient survive Share (the bug)', () => {
         assert.equal(parsed.fg, '#112233');
         assert.equal(parsed.size, 512);
         assert.equal(parsed.ecl, 'Q');
+    });
+});
+
+describe('readShareParams', () => {
+    it('reads the fragment', () => {
+        assert.equal(readShareParams('', '#url=a%26b&fg=112233').get('url'), 'a&b');
+    });
+
+    it('falls back to the query string for old links', () => {
+        assert.equal(readShareParams('?url=old&embed=1', '').get('url'), 'old');
+    });
+
+    it('prefers the fragment but keeps query-only params such as embed', () => {
+        const p = readShareParams('?embed=1&url=old', '#url=new');
+        assert.equal(p.get('url'), 'new');
+        assert.equal(p.get('embed'), '1');
     });
 });
