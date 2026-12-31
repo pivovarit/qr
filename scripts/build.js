@@ -28,21 +28,20 @@ function schemaBlock(page) {
 }
 
 function seoContentBlock(page) {
-    return page.seoContent ? page.seoContent + '\n\n' : '';
+    return page.seoContent ? page.seoContent + '\n' : '';
 }
 
-function crossLinks(currentSlug) {
+function typeNav(currentSlug) {
     const links = pages
-        .filter(p => p.slug !== currentSlug)
         .map(p => {
             const href = p.slug === '' ? '/' : `/${p.slug}/`;
-            return `    <a href="${href}">${p.crossLinkLabel}</a>`;
+            const current = p.slug === currentSlug ? ' aria-current="page"' : '';
+            return `        <a href="${href}"${current}>${p.navLabel}</a>`;
         })
         .join('\n');
-    return `<nav class="cross-links container">
-    <span class="cross-links-label">Also available:</span>
+    return `<nav class="type-nav" aria-label="QR code type">
 ${links}
-</nav>`;
+    </nav>`;
 }
 
 function pathPrefix(slug) {
@@ -70,7 +69,7 @@ function render(page) {
         appScriptPath: prefix + 'app.js',
         schemaBlock: schemaBlock(page),
         seoContentBlock: seoContentBlock(page),
-        crossLinks: crossLinks(page.slug),
+        typeNav: typeNav(page.slug),
     };
 
     return layout.replace(/\{\{(\w+)\}\}/g, (_, key) => {

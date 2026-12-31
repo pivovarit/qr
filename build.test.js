@@ -104,3 +104,23 @@ describe('accessibility markup', () => {
         assert.match(render(home), /id="copyFeedback" role="status" aria-live="polite"/);
     });
 });
+
+describe('QR type navigation', () => {
+    it('sits above the form and links every page', () => {
+        for (const page of pages) {
+            const html = render(page);
+            const nav = html.match(/<nav class="type-nav"[\s\S]*?<\/nav>/);
+            assert.ok(nav, 'type nav present');
+            assert.ok(nav.index < html.indexOf('class="main-layout"'));
+            const hrefs = [...nav[0].matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+            assert.deepEqual(hrefs, pages.map(p => p.slug ? `/${p.slug}/` : '/'));
+        }
+    });
+
+    it('marks only the current page', () => {
+        for (const page of pages) {
+            const current = [...render(page).matchAll(/<a href="([^"]+)" aria-current="page"/g)].map(m => m[1]);
+            assert.deepEqual(current, [page.slug ? `/${page.slug}/` : '/']);
+        }
+    });
+});

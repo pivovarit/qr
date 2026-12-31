@@ -31,9 +31,16 @@ class FakeElement {
         return this.children.find(c => tags.includes(c.tag)) || null;
     }
     focus() {}
+    click() {}
+    toDataURL() { return 'data:image/png;base64,'; }
 }
 
-function load({ slug = '', search = '', hash = '' } = {}) {
+function fakeStorage() {
+    const items = {};
+    return { getItem: k => k in items ? items[k] : null, setItem: (k, v) => { items[k] = String(v); } };
+}
+
+function load({ slug = '', search = '', hash = '', sessionStorage = fakeStorage() } = {}) {
     const html = render(pages.find(p => p.slug === slug));
     const elements = {};
     for (const [, id] of html.matchAll(/ id="([^"]+)"/g)) {
@@ -66,6 +73,9 @@ function load({ slug = '', search = '', hash = '' } = {}) {
         QRPresets: require('./presets.js'),
         QRShare: require('./share.js'),
         location: { origin: 'https://qr.test', pathname: slug ? `/${slug}/` : '/', search, hash, reload: () => { reloads++; } }
+    });
+    Object.defineProperty(window, 'sessionStorage', {
+        get: () => typeof sessionStorage === 'function' ? sessionStorage() : sessionStorage
     });
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), {
         window, document, QRCode, QRShare: window.QRShare, URLSearchParams, console,
@@ -137,20 +147,87 @@ describe('editing a shared preset QR', () => {
     });
 });
 
-describe('options', () => {
-    it('does not render anything before there is content', async () => {
+describe('sample QR', () => {
+    const isSample = app => app.elements.qrFrame.classList.contains('sample');
+    const canExport = app => app.elements.actionButtons.classList.contains('visible');
+
+    it('is shown before there is content, without export buttons', () => {
         const app = load();
-        await app.elements.fgColor.fire('input');
-        assert.equal(app.renders.length, 0);
+        assert.equal(app.renders.length, 1);
+        assert.ok(isSample(app));
+        assert.ok(!canExport(app));
     });
 
-    it('does not bring back a cleared QR', async () => {
+    it('is restyled by the options', async () => {
+        const app = load();
+        app.elements.fgColor.value = '#112233';
+        await app.elements.fgColor.fire('input');
+        assert.equal(app.last().colorDark, '#112233');
+        assert.ok(isSample(app));
+    });
+
+    it('gives way to real content and returns once that is cleared', async () => {
         const app = load();
         await app.type('text', 'hi');
+        assert.equal(app.last().text, 'hi');
+        assert.ok(!isSample(app) && canExport(app));
         await app.type('text', '');
-        await app.elements.fgColor.fire('input');
-        assert.equal(app.renders.length, 1);
+        assert.notEqual(app.last().text, 'hi');
+        assert.ok(isSample(app) && !canExport(app));
     });
+
+    it('is not shown over a shared QR', () => {
+        const app = load({ slug: 'wifi', hash: sharedWifi });
+        assert.ok(!isSample(app) && canExport(app));
+    });
+});
+
+describe('coffee popup', () => {
+    const popup = app => app.elements.coffeeOverlay.classList;
+    const toast = app => app.elements.copyFeedback;
+    async function ready(options) {
+        const app = load(options);
+        await app.type('text', 'hi');
+        return app;
+    }
+
+    it('appears after the first download only, then a toast confirms', async () => {
+        const app = await ready();
+        await app.elements.downloadBtn.fire('click');
+        assert.ok(popup(app).contains('visible'));
+        await app.elements.coffeeDismiss.fire('click');
+        await app.elements.downloadBtn.fire('click');
+        assert.ok(!popup(app).contains('visible'));
+        assert.equal(toast(app).textContent, 'QR code downloaded!');
+        assert.ok(toast(app).classList.contains('visible'));
+    });
+
+    it('stays away on the other pages during the same visit', async () => {
+        const sessionStorage = fakeStorage();
+        await (await ready({ sessionStorage })).elements.downloadBtn.fire('click');
+        const app = await ready({ sessionStorage });
+        await app.elements.downloadBtn.fire('click');
+        assert.ok(!popup(app).contains('visible'));
+    });
+
+    it('is replaced by a toast when sharing', async () => {
+        const app = await ready();
+        await app.elements.shareBtn.fire('click');
+        assert.ok(!popup(app).contains('visible'));
+        assert.equal(toast(app).textContent, 'Link copied to clipboard!');
+    });
+
+    it('does not break downloads when storage is blocked', async () => {
+        const app = await ready({ sessionStorage: () => { throw new Error('SecurityError'); } });
+        await app.elements.downloadBtn.fire('click');
+        await app.elements.coffeeDismiss.fire('click');
+        await app.elements.downloadBtn.fire('click');
+        assert.ok(!popup(app).contains('visible'));
+        assert.equal(toast(app).textContent, 'QR code downloaded!');
+    });
+});
+
+describe('options', () => {
 
     it('retries text that was too long once error correction is lowered', async () => {
         const app = load();
@@ -174,7 +251,7 @@ describe('accessibility', () => {
     it('closes the coffee popup on Escape', async () => {
         const app = load();
         await app.type('text', 'hi');
-        await app.elements.shareBtn.fire('click');
+        await app.elements.downloadBtn.fire('click');
         assert.ok(app.elements.coffeeOverlay.classList.contains('visible'));
         await app.document.fire('keydown', { key: 'Escape' });
         assert.ok(!app.elements.coffeeOverlay.classList.contains('visible'));

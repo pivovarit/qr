@@ -7,7 +7,7 @@ module.exports = [
         ogDescription: 'Free, private QR code generator. Create QR codes for URLs, WiFi, contacts, email, and more.',
         h1: 'QR Code Generator',
         subtitle: 'Create beautiful QR codes instantly. No signup, no paywall, no nonsense.',
-        crossLinkLabel: 'Text / URL QR',
+        navLabel: 'Text / URL',
         hasSchema: false,
         seoContent: null,
     },
@@ -19,7 +19,7 @@ module.exports = [
         ogDescription: 'Generate a QR code for your WiFi network. Guests scan to connect instantly. No typing passwords.',
         h1: 'WiFi QR Code Generator',
         subtitle: 'Create a QR code for your WiFi. Guests scan to connect instantly. No signup, no paywall, no nonsense.',
-        crossLinkLabel: 'WiFi QR',
+        navLabel: 'WiFi',
         hasSchema: true,
         seoContent: `<section class="seo-content container">
     <h2>How to Create a WiFi QR Code</h2>
@@ -43,7 +43,7 @@ module.exports = [
         ogDescription: 'Generate a QR code for your contact card. Share your name, phone, email, and details with a single scan.',
         h1: 'vCard QR Code Generator',
         subtitle: 'Create a QR code for your contact card. One scan to save your details. No signup, no paywall, no nonsense.',
-        crossLinkLabel: 'vCard QR',
+        navLabel: 'vCard',
         hasSchema: true,
         seoContent: `<section class="seo-content container">
     <h2>How to Create a vCard QR Code</h2>
@@ -67,7 +67,7 @@ module.exports = [
         ogDescription: 'Generate a QR code that opens a pre-filled email. Perfect for feedback forms, business cards, and contact points.',
         h1: 'Email QR Code Generator',
         subtitle: 'Create a QR code that opens a pre-filled email. No signup, no paywall, no nonsense.',
-        crossLinkLabel: 'Email QR',
+        navLabel: 'Email',
         hasSchema: true,
         seoContent: `<section class="seo-content container">
     <h2>How to Create an Email QR Code</h2>
@@ -91,7 +91,7 @@ module.exports = [
         ogDescription: 'Generate a QR code that opens a pre-filled text message. Great for customer support and quick responses.',
         h1: 'SMS QR Code Generator',
         subtitle: 'Create a QR code that opens a pre-filled text message. No signup, no paywall, no nonsense.',
-        crossLinkLabel: 'SMS QR',
+        navLabel: 'SMS',
         hasSchema: true,
         schemaDescription: 'Generate a QR code that opens a pre-filled text message. Great for customer support, quick responses, and marketing.',
         seoContent: `<section class="seo-content container">
@@ -116,7 +116,7 @@ module.exports = [
         ogDescription: 'Generate a QR code for a phone number. One scan to dial. Perfect for business cards, flyers, and storefronts.',
         h1: 'Phone Number QR Code Generator',
         subtitle: 'Create a QR code for a phone number. One scan to dial. No signup, no paywall, no nonsense.',
-        crossLinkLabel: 'Phone QR',
+        navLabel: 'Phone',
         hasSchema: true,
         seoContent: `<section class="seo-content container">
     <h2>How to Create a Phone Number QR Code</h2>

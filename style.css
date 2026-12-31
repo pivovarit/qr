@@ -535,8 +535,19 @@ body.dark .qr-frame::after {
     margin-top: 0.5rem;
 }
 
+/* The preview keeps one size; the Size option only affects the exported image. */
 #qrcode canvas {
     display: block;
+    width: min(256px, 70vw);
+    height: auto;
+}
+
+.qr-frame.sample #qrcode canvas {
+    opacity: 0.25;
+}
+
+.qr-frame.sample::after {
+    content: 'Example';
 }
 
 #qrcode img {
@@ -706,36 +717,35 @@ footer a:hover {
     border-radius: 20px;
 }
 
-.cross-links {
+.type-nav {
     display: flex;
     justify-content: center;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 2rem;
-    padding: 1rem;
-    font-size: 0.8rem;
-    position: relative;
-    z-index: 1;
+    gap: 0.375rem;
+    margin-bottom: 1.5rem;
 }
 
-.cross-links-label {
-    color: var(--text-muted);
-    font-weight: 500;
-}
-
-.cross-links a {
-    color: var(--accent);
+.type-nav a {
+    color: var(--text-secondary);
     text-decoration: none;
-    padding: 0.25rem 0.6rem;
-    border-radius: 16px;
-    border: 1px solid var(--border-subtle);
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-glass);
     transition: all 0.2s ease;
 }
 
-.cross-links a:hover {
-    background: var(--accent-light);
+.type-nav a:hover {
+    color: var(--text-primary);
     border-color: var(--accent);
+}
+
+.type-nav a[aria-current="page"] {
+    color: #fff;
+    background: #5a67d8;
+    border-color: transparent;
 }
 
 .style-switch {
@@ -837,11 +847,11 @@ footer a:hover {
 
     .main-layout {
         flex-direction: column;
+        align-items: stretch;
     }
 
     .qr-column {
         width: 100%;
-        order: -1;
         margin-bottom: 1.5rem;
     }
 
@@ -1135,8 +1145,11 @@ body.embed-mode {
 
 body.embed-mode .bg-orb,
 body.embed-mode .header,
+body.embed-mode .type-nav,
+body.embed-mode .seo-content,
 body.embed-mode .input-column,
 body.embed-mode footer,
+body.embed-mode .style-switch,
 body.embed-mode .action-buttons,
 body.embed-mode .copy-feedback {
     display: none !important;
@@ -1173,6 +1186,11 @@ body.embed-mode #qrcode {
     margin: 0;
     border-radius: 0;
     background: transparent;
+}
+
+/* Embeds pick their display size with ?size=. */
+body.embed-mode #qrcode canvas {
+    width: auto;
 }
 
 body.embed-mode.embed-border #qrcode {

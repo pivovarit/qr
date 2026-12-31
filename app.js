@@ -58,11 +58,9 @@ sizeSlider.addEventListener('input', () => {
 
 // The payload on screen. It can come from a share link rather than the form, so
 // restyling and re-sharing must use this instead of re-reading the form.
+// While it is null, a faded sample is shown instead.
 let currentText = null;
-
-function refreshQRCode() {
-    renderQRFromText(currentText);
-}
+const SAMPLE_TEXT = 'https://qr.pivovarit.com/';
 
 fgColor.addEventListener('input', refreshQRCode);
 bgColor.addEventListener('input', refreshQRCode);
@@ -148,7 +146,7 @@ function regenerateIfValid() {
 
 function clearQRCode() {
     currentText = null;
-    hideQRCode();
+    refreshQRCode();
 }
 
 function hideQRCode() {
@@ -161,13 +159,17 @@ function hideQRCode() {
 function renderQRFromText(text) {
     if (!text) return;
     currentText = text;
+    refreshQRCode();
+}
 
+function refreshQRCode() {
+    const isSample = currentText === null;
     const size = parseInt(sizeSlider.value);
 
     qrContainer.innerHTML = '';
     try {
         const qrOptions = {
-            text: text,
+            text: isSample ? SAMPLE_TEXT : currentText,
             width: size,
             height: size,
             colorDark: fgColor.value,
@@ -189,11 +191,10 @@ function renderQRFromText(text) {
         return;
     }
 
-    if (document.querySelector('#qrcode canvas')) {
-        qrFrame.classList.add('visible');
-        styleSwitch.classList.add('visible');
-        actionButtons.classList.add('visible');
-    }
+    qrFrame.classList.add('visible');
+    qrFrame.classList.toggle('sample', isSample);
+    styleSwitch.classList.add('visible');
+    actionButtons.classList.toggle('visible', !isSample);
 }
 
 function generateQRCode() {
@@ -220,7 +221,20 @@ const coffeeOverlay = document.getElementById('coffeeOverlay');
 const coffeeStatus = document.getElementById('coffeeStatus');
 const coffeeDismiss = document.getElementById('coffeeDismiss');
 
+// Ask for a coffee once per visit, after the first download.
+const COFFEE_SHOWN_KEY = 'coffeeShown';
+let coffeeShown = false;
+try {
+    coffeeShown = window.sessionStorage.getItem(COFFEE_SHOWN_KEY) !== null;
+} catch {
+    // Storage is blocked: fall back to once per page load.
+}
+
 function showCoffeePopup(statusText) {
+    coffeeShown = true;
+    try {
+        window.sessionStorage.setItem(COFFEE_SHOWN_KEY, '1');
+    } catch {}
     coffeeStatus.textContent = statusText;
     coffeeOverlay.classList.add('visible');
 }
@@ -245,7 +259,8 @@ downloadBtn.addEventListener('click', () => {
     link.download = 'qrcode.png';
     link.href = canvas.toDataURL('image/png');
     link.click();
-    showCoffeePopup('QR code downloaded!');
+    if (coffeeShown) showFeedback('QR code downloaded!');
+    else showCoffeePopup('QR code downloaded!');
 });
 
 copyBtn.addEventListener('click', async () => {
@@ -267,7 +282,7 @@ copyBtn.addEventListener('click', async () => {
             })
         });
         await navigator.clipboard.write([clipboardItem]);
-        showCoffeePopup('Copied to clipboard!');
+        showFeedback('Copied to clipboard!');
     } catch (err) {
         console.error('Clipboard error:', err);
         showFeedback('Copy failed - try Download instead', { duration: 3000, isError: true });
@@ -294,7 +309,7 @@ shareBtn.addEventListener('click', async () => {
 
     try {
         await navigator.clipboard.writeText(shareUrl);
-        showCoffeePopup('Link copied to clipboard!');
+        showFeedback('Link copied to clipboard!');
     } catch {
         showFeedback('Could not copy link - clipboard access denied', { duration: 3000, isError: true });
     }
