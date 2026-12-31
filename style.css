@@ -556,6 +556,7 @@ body.dark .qr-frame::after {
 
 .action-buttons {
     display: none;
+    flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 1.5rem;
     width: 100%;
@@ -568,7 +569,7 @@ body.dark .qr-frame::after {
 }
 
 .action-btn {
-    flex: 1;
+    flex: 1 1 40%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -587,6 +588,14 @@ body.dark .qr-frame::after {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
+}
+
+.action-btn[hidden] {
+    display: none;
+}
+
+.action-btn-wide {
+    flex-basis: 100%;
 }
 
 .action-btn::before {
@@ -1221,5 +1230,80 @@ body.embed-mode.embed-border #qrcode {
 
     .toggle-btn:hover {
         transform: none;
+    }
+}
+
+/* Printable WiFi sign: replaces the whole page, but only while it is being printed. */
+.wifi-sign {
+    display: none;
+}
+
+@page sign {
+    margin: 0;
+}
+
+@media print {
+    html:has(body.printing-sign) {
+        background: white;
+    }
+
+    body.printing-sign {
+        display: block;
+        min-height: 0;
+        padding: 0;
+        background: white;
+        animation: none;
+    }
+
+    body.printing-sign > * {
+        display: none !important;
+    }
+
+    body.printing-sign > .wifi-sign {
+        page: sign;
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5mm;
+        min-height: 95vh;
+        padding: 10mm 15mm;
+        color: #111;
+        text-align: center;
+    }
+
+    .wifi-sign h2 {
+        font-size: 48pt;
+        line-height: 1;
+    }
+
+    .wifi-sign .sign-hint {
+        font-size: 14pt;
+        color: #555;
+    }
+
+    .wifi-sign .sign-code svg {
+        display: block;
+        width: min(110mm, 45vh);
+        max-width: 100%;
+        height: auto;
+    }
+
+    .wifi-sign .sign-row {
+        font-size: 22pt;
+        overflow-wrap: anywhere;
+    }
+
+    .wifi-sign .sign-row span {
+        display: block;
+        font-size: 11pt;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #555;
+    }
+
+    .wifi-sign #signPassword {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        white-space: pre-wrap;
     }
 }

@@ -31,6 +31,28 @@ function seoContentBlock(page) {
     return page.seoContent ? page.seoContent + '\n' : '';
 }
 
+function signButton(page) {
+    if (!page.hasSign) return '';
+    return `
+                    <button class="action-btn action-btn-wide" id="signBtn" hidden>
+                        <span class="icon">🖨️</span>
+                        <span>Print WiFi sign</span>
+                    </button>`;
+}
+
+function signBlock(page) {
+    if (!page.hasSign) return '';
+    return `<section class="wifi-sign" id="wifiSign">
+    <h2>WiFi</h2>
+    <p class="sign-hint">Point your phone camera at the code to connect</p>
+    <div class="sign-code" id="signCode"></div>
+    <p class="sign-row"><span>Network</span><strong id="signNetwork"></strong></p>
+    <p class="sign-row" id="signPasswordRow"><span>Password</span><strong id="signPassword"></strong></p>
+</section>
+
+`;
+}
+
 function typeNav(currentSlug) {
     const links = pages
         .map(p => {
@@ -70,6 +92,8 @@ function render(page) {
         schemaBlock: schemaBlock(page),
         seoContentBlock: seoContentBlock(page),
         typeNav: typeNav(page.slug),
+        signButton: signButton(page),
+        signBlock: signBlock(page),
     };
 
     return layout.replace(/\{\{(\w+)\}\}/g, (_, key) => {

@@ -8,8 +8,10 @@ const qrContainer = document.getElementById('qrcode');
 const qrFrame = document.getElementById('qrFrame');
 const actionButtons = document.getElementById('actionButtons');
 const downloadBtn = document.getElementById('downloadBtn');
+const downloadSvgBtn = document.getElementById('downloadSvgBtn');
 const copyBtn = document.getElementById('copyBtn');
 const shareBtn = document.getElementById('shareBtn');
+const signBtn = document.getElementById('signBtn'); // WiFi page only
 const copyFeedback = document.getElementById('copyFeedback');
 
 const panelHeader = document.getElementById('panelHeader');
@@ -124,7 +126,8 @@ function collectFormValues() {
     const values = {};
     preset.fields.forEach(field => {
         const el = document.getElementById(field.id);
-        values[field.id] = el ? el.value.trim() : '';
+        const value = el ? el.value : '';
+        values[field.id] = field.keepSpaces ? value : value.trim();
     });
     return values;
 }
@@ -162,29 +165,27 @@ function renderQRFromText(text) {
     refreshQRCode();
 }
 
+function getLook() {
+    const size = parseInt(sizeSlider.value);
+    return {
+        width: size,
+        height: size,
+        colorDark: fgColor.value,
+        colorLight: bgColor.value,
+        correctLevel: ERROR_LEVELS[errorLevel.value],
+        style: currentStyle,
+        gradient: gradientToggle.checked
+            ? { type: 'linear', from: gradientFrom.value, to: gradientTo.value }
+            : null
+    };
+}
+
 function refreshQRCode() {
     const isSample = currentText === null;
-    const size = parseInt(sizeSlider.value);
 
     qrContainer.innerHTML = '';
     try {
-        const qrOptions = {
-            text: isSample ? SAMPLE_TEXT : currentText,
-            width: size,
-            height: size,
-            colorDark: fgColor.value,
-            colorLight: bgColor.value,
-            correctLevel: ERROR_LEVELS[errorLevel.value],
-            style: currentStyle
-        };
-        if (gradientToggle.checked) {
-            qrOptions.gradient = {
-                type: 'linear',
-                from: gradientFrom.value,
-                to: gradientTo.value
-            };
-        }
-        new QRCode(qrContainer, qrOptions);
+        new QRCode(qrContainer, { text: isSample ? SAMPLE_TEXT : currentText, ...getLook() });
     } catch (err) {
         hideQRCode();
         showFeedback('Text is too long for a QR code - try shorter input or lower error correction', { duration: 4000, isError: true });
@@ -195,6 +196,7 @@ function refreshQRCode() {
     qrFrame.classList.toggle('sample', isSample);
     styleSwitch.classList.add('visible');
     actionButtons.classList.toggle('visible', !isSample);
+    if (signBtn) signBtn.hidden = !presets.wifi.parse(currentText);
 }
 
 function generateQRCode() {
@@ -254,14 +256,43 @@ coffeeOverlay.addEventListener('click', (e) => {
 downloadBtn.addEventListener('click', () => {
     const canvas = getExportCanvas();
     if (!canvas) return;
+    saveFile('qrcode.png', canvas.toDataURL('image/png'));
+});
 
+downloadSvgBtn.addEventListener('click', () => {
+    if (!currentText) return;
+
+    const svg = QRCode.toSVG(currentText, { ...getLook(), margin: includeBorder.checked ? 4 : 0 });
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    saveFile('qrcode.svg', url);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+
+function saveFile(name, href) {
     const link = document.createElement('a');
-    link.download = 'qrcode.png';
-    link.href = canvas.toDataURL('image/png');
+    link.download = name;
+    link.href = href;
     link.click();
     if (coffeeShown) showFeedback('QR code downloaded!');
     else showCoffeePopup('QR code downloaded!');
-});
+}
+
+if (signBtn) {
+    signBtn.addEventListener('click', () => {
+        const wifi = presets.wifi.parse(currentText);
+        if (!wifi) return;
+
+        const hasPassword = wifi.encryption !== 'nopass' && wifi.password !== '';
+        document.getElementById('signCode').innerHTML = QRCode.toSVG(currentText, { ...getLook(), margin: 4 });
+        document.getElementById('signNetwork').textContent = wifi.ssid;
+        document.getElementById('signPassword').textContent = wifi.password;
+        document.getElementById('signPasswordRow').hidden = !hasPassword;
+
+        document.body.classList.add('printing-sign');
+        window.print();
+    });
+    window.addEventListener('afterprint', () => document.body.classList.remove('printing-sign'));
+}
 
 copyBtn.addEventListener('click', async () => {
     const canvas = getExportCanvas();

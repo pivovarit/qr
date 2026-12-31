@@ -18,7 +18,8 @@ class FakeElement {
             toggle: (c, on = !classes.has(c)) => { on ? classes.add(c) : classes.delete(c); return on; }
         };
     }
-    set innerHTML(_) { this.children = []; }
+    set innerHTML(html) { this.children = []; this.html = html; }
+    get innerHTML() { return this.html; }
     appendChild(child) {
         this.children.push(child);
         if (this.tag === 'select' && this.children.length === 1) this.value = child.value;
@@ -31,9 +32,11 @@ class FakeElement {
         return this.children.find(c => tags.includes(c.tag)) || null;
     }
     focus() {}
-    click() {}
+    click() { FakeElement.clicked.push(this); }
     toDataURL() { return 'data:image/png;base64,'; }
 }
+
+FakeElement.clicked = [];
 
 function fakeStorage() {
     const items = {};
@@ -65,26 +68,35 @@ function load({ slug = '', search = '', hash = '', sessionStorage = fakeStorage(
         container.appendChild(new FakeElement('canvas'));
     }
     QRCode.CorrectLevel = { L: 0, M: 1, Q: 2, H: 3 };
+    QRCode.toSVG = (text, options) => { svgs.push({ text, ...options }); return `<svg>${text}</svg>`; };
 
     const copied = [];
+    const svgs = [];
+    const blobs = [];
+    let prints = 0;
+    FakeElement.clicked = [];
     let reloads = 0;
     const window = new FakeElement('window');
     Object.assign(window, {
         QRPresets: require('./presets.js'),
         QRShare: require('./share.js'),
-        location: { origin: 'https://qr.test', pathname: slug ? `/${slug}/` : '/', search, hash, reload: () => { reloads++; } }
+        location: { origin: 'https://qr.test', pathname: slug ? `/${slug}/` : '/', search, hash, reload: () => { reloads++; } },
+        print: () => { prints++; }
     });
     Object.defineProperty(window, 'sessionStorage', {
         get: () => typeof sessionStorage === 'function' ? sessionStorage() : sessionStorage
     });
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), {
         window, document, QRCode, QRShare: window.QRShare, URLSearchParams, console,
+        Blob: class { constructor(parts, options) { Object.assign(this, { text: parts.join(''), type: options.type }); } },
+        URL: { createObjectURL: blob => { blobs.push(blob); return 'blob:x'; }, revokeObjectURL: () => {} },
         navigator: { clipboard: { writeText: async t => { copied.push(t); } } },
         setTimeout: () => 0, clearTimeout: () => {}
     });
 
     return {
-        elements, document, window, renders, copied,
+        elements, document, window, renders, copied, svgs, blobs,
+        prints: () => prints,
         last: () => renders[renders.length - 1],
         reloads: () => reloads,
         failNextRender: () => { failNext = true; },
@@ -263,5 +275,70 @@ describe('accessibility', () => {
                 assert.ok(el.attrs['aria-label'] && el.attrs['aria-label'] !== 'undefined', `${slug}: ${el.id}`);
             }
         }
+    });
+});
+
+describe('SVG download', () => {
+    it('saves the QR on screen with the chosen look', async () => {
+        const app = load({ slug: 'wifi', hash: sharedWifi + '&fg=112233&style=dots&size=512' });
+        app.elements.includeBorder.checked = true;
+        await app.elements.downloadSvgBtn.fire('click');
+        const { text, colorDark, width, margin } = app.svgs[0];
+        assert.deepEqual([text, colorDark, width, margin], [WIFI, '#112233', 512, 4]);
+        assert.equal(app.blobs[0].type, 'image/svg+xml');
+        assert.equal(app.blobs[0].text, `<svg>${WIFI}</svg>`);
+        assert.equal(FakeElement.clicked[0].download, 'qrcode.svg');
+    });
+
+    it('honours the border option', async () => {
+        const app = load({ hash: '#url=x' });
+        app.elements.includeBorder.checked = false;
+        await app.elements.downloadSvgBtn.fire('click');
+        assert.equal(app.svgs[0].margin, 0);
+    });
+});
+
+describe('WiFi sign', () => {
+    it('prints the network, password and code, even from a shared link', async () => {
+        const app = load({ slug: 'wifi', hash: '#' + new URLSearchParams({ url: 'WIFI:T:WPA;S:My\\;Net;P:a\\:b;;' }) });
+        const { signBtn, signNetwork, signPassword, signPasswordRow, signCode } = app.elements;
+        assert.equal(signBtn.hidden, false);
+        await signBtn.fire('click');
+        assert.equal(signNetwork.textContent, 'My;Net');
+        assert.equal(signPassword.textContent, 'a:b');
+        assert.equal(signPasswordRow.hidden, false);
+        assert.match(signCode.innerHTML, /<svg>/);
+        assert.equal(app.prints(), 1);
+    });
+
+    it('leaves out the password for an open network', async () => {
+        const app = load({ slug: 'wifi', hash: '#url=' + encodeURIComponent('WIFI:T:nopass;S:Cafe;;') });
+        await app.elements.signBtn.fire('click');
+        assert.equal(app.elements.signPasswordRow.hidden, true);
+    });
+
+    it('only replaces the page while the sign is printing', async () => {
+        const app = load({ slug: 'wifi', hash: sharedWifi });
+        await app.elements.signBtn.fire('click');
+        assert.ok(app.document.body.classList.contains('printing-sign'));
+        await app.window.fire('afterprint');
+        assert.ok(!app.document.body.classList.contains('printing-sign'));
+    });
+
+    it('is not offered when the code is not a WiFi network', () => {
+        assert.equal(load({ slug: 'wifi', hash: '#url=hello' }).elements.signBtn.hidden, true);
+    });
+
+    it('exists only on the WiFi page', () => {
+        for (const { slug } of pages) assert.equal('signBtn' in load({ slug }).elements, slug === 'wifi', slug);
+    });
+});
+
+describe('form values', () => {
+    it('keeps spaces at the edges of a WiFi password but trims other fields', async () => {
+        const app = load({ slug: 'wifi' });
+        await app.type('ssid', ' Home ');
+        await app.type('password', ' a b ');
+        assert.equal(app.last().text, 'WIFI:T:WPA;S:Home;P: a b ;;');
     });
 });

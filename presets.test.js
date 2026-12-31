@@ -76,3 +76,26 @@ describe('phone and sms formats (unchanged)', () => {
         assert.equal(presets.sms.format({ smsTo: '+1234567890', smsBody: 'hello' }), 'smsto:+1234567890:hello');
     });
 });
+
+describe('wifi parse', () => {
+    it('reads back what format wrote, special characters included', () => {
+        for (const values of [
+            { ssid: 'My,Net;2', password: 'a:b"c\\d;P:x', encryption: 'WPA' },
+            { ssid: 'Home', password: 'hunter2', encryption: 'WEP' }
+        ]) {
+            assert.deepEqual(presets.wifi.parse(presets.wifi.format(values)), values);
+        }
+    });
+
+    it('returns an empty password for an open network', () => {
+        assert.deepEqual(presets.wifi.parse('WIFI:T:nopass;S:Cafe;;'), { ssid: 'Cafe', password: '', encryption: 'nopass' });
+    });
+
+    it('accepts other field orders and extra fields', () => {
+        assert.deepEqual(presets.wifi.parse('WIFI:S:Home;H:true;T:WPA;P:x;;'), { ssid: 'Home', password: 'x', encryption: 'WPA' });
+    });
+
+    it('returns null for anything else', () => {
+        for (const text of ['hello', 'WIFI:', 'WIFI:T:WPA;P:x;;', null]) assert.equal(presets.wifi.parse(text), null);
+    });
+});

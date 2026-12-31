@@ -20,10 +20,12 @@ module.exports = [
         h1: 'WiFi QR Code Generator',
         subtitle: 'Create a QR code for your WiFi. Guests scan to connect instantly. No signup, no paywall, no nonsense.',
         navLabel: 'WiFi',
+        hasSign: true,
         hasSchema: true,
         seoContent: `<section class="seo-content container">
     <h2>How to Create a WiFi QR Code</h2>
     <p>Share your WiFi network without dictating long passwords. Enter your network name (SSID), password, and encryption type above, and your QR code is generated instantly, right in your browser.</p>
+    <p>Need something for the wall? Use <strong>Print WiFi sign</strong> to get a ready-to-frame page with the code, network name and password.</p>
     <p>When guests scan the code with their phone camera, they connect to your WiFi automatically. Works with iPhone (iOS 11+), Android, and all modern devices. No app required.</p>
     <h3>Perfect for</h3>
     <ul>

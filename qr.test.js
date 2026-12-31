@@ -372,3 +372,46 @@ describe('quiet zone', () => {
         }
     });
 });
+
+describe('QRCode.toSVG', () => {
+    const text = 'https://example.com/';
+    const { matrix, size } = generate(text);
+    const isFinder = (r, c) => (r < 7 && (c < 7 || c >= size - 7)) || (r >= size - 7 && c < 7);
+    const pathOf = svg => svg.match(/<path [^>]*d="([^"]*)"/)[1];
+
+    it('draws exactly the dark modules, offset by the margin', () => {
+        const margin = 4;
+        const drawn = matrix.map(row => row.map(() => 0));
+        for (const [, x, y, w] of pathOf(QRCode.toSVG(text, { margin })).matchAll(/M(\d+) (\d+)h(\d+)v1h-\3z/g)) {
+            for (let i = 0; i < +w; i++) drawn[y - margin][+x + i - margin]++;
+        }
+        assert.deepEqual(drawn, matrix);
+    });
+
+    it('keeps the code itself at the requested width and adds the margin around it', () => {
+        const svg = QRCode.toSVG(text, { width: size * 10, margin: 4 });
+        assert.match(svg, new RegExp(`viewBox="0 0 ${size + 8} ${size + 8}"`));
+        assert.match(svg, new RegExp(` width="${(size + 8) * 10}" height="${(size + 8) * 10}"`));
+        assert.match(QRCode.toSVG(text), new RegExp(`viewBox="0 0 ${size} ${size}"`));
+    });
+
+    it('draws one shape per dark module outside the finders for dots and diamond', () => {
+        let expected = 0;
+        matrix.forEach((row, r) => row.forEach((dark, c) => { if (dark && !isFinder(r, c)) expected++; }));
+        assert.equal(pathOf(QRCode.toSVG(text, { style: 'dots' })).match(/M[^M]*a/g).length, expected);
+        assert.equal(pathOf(QRCode.toSVG(text, { style: 'diamond' })).match(/M[^M]*l/g).length, expected);
+    });
+
+    it('uses the chosen colours', () => {
+        const svg = QRCode.toSVG(text, { colorDark: '#112233', colorLight: '#abcdef' });
+        assert.match(svg, /<rect [^>]*fill="#abcdef"/);
+        assert.match(svg, /<path [^>]*fill="#112233"/);
+    });
+
+    it('fills with the gradient when one is set', () => {
+        const svg = QRCode.toSVG(text, { gradient: { type: 'linear', from: '#667eea', to: '#764ba2' } });
+        const id = svg.match(/<linearGradient id="([^"]+)"/)[1];
+        assert.match(svg, new RegExp(`<path [^>]*fill="url\\(#${id}\\)"`));
+        assert.match(svg, /stop-color="#667eea"[\s\S]*stop-color="#764ba2"/);
+    });
+});

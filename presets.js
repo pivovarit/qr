@@ -6,6 +6,17 @@
     // prefixed exactly once — no double-escaping.
     const wifiEsc = (s) => (s || '').replace(/([\\,;:"])/g, '\\$1');
 
+    // Read a WIFI: payload back into form values, or null if it isn't one.
+    const parseWifi = (text) => {
+        if (!/^WIFI:/.test(text || '')) return null;
+        const fields = {};
+        for (const [, key, value] of text.slice(5).matchAll(/([A-Z]+):((?:\\.|[^\\;])*);/g)) {
+            fields[key] = value.replace(/\\(.)/g, '$1');
+        }
+        if (!fields.S) return null;
+        return { ssid: fields.S, password: fields.P || '', encryption: fields.T || 'nopass' };
+    };
+
     // Escape a vCard 3.0 (RFC 2426) TEXT value: backslash first, then newline, comma
     // and semicolon. ADR is a compound, semicolon-delimited value, so escaping ';'
     // inside the street keeps the components aligned.
@@ -37,7 +48,7 @@
         wifi: {
             fields: [
                 { id: 'ssid', type: 'text', placeholder: 'Network name (SSID)' },
-                { id: 'password', type: 'text', placeholder: 'Password' },
+                { id: 'password', type: 'text', placeholder: 'Password', keepSpaces: true },
                 { id: 'encryption', type: 'select', label: 'Encryption', options: [
                     { value: 'WPA', label: 'WPA/WPA2' },
                     { value: 'WEP', label: 'WEP' },
@@ -50,7 +61,8 @@
                     return `WIFI:T:nopass;S:${ssid};;`;
                 }
                 return `WIFI:T:${values.encryption};S:${ssid};P:${wifiEsc(values.password)};;`;
-            }
+            },
+            parse: parseWifi
         },
         vcard: {
             fields: [

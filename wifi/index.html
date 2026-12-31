@@ -122,9 +122,9 @@
                 <div class="option-row gradient-options" id="gradientOptions" style="display: none;">
                     <label for="gradientFrom">Gradient</label>
                     <div class="gradient-colors">
-                        <input type="color" id="gradientFrom" value="#667eea" />
+                        <input type="color" id="gradientFrom" value="#667eea" aria-label="Gradient start" />
                         <span class="gradient-arrow">→</span>
-                        <input type="color" id="gradientTo" value="#764ba2" />
+                        <input type="color" id="gradientTo" value="#764ba2" aria-label="Gradient end" />
                     </div>
                 </div>
                 <div class="option-row">
@@ -163,7 +163,11 @@
                 <div class="action-buttons" id="actionButtons">
                     <button class="action-btn" id="downloadBtn">
                         <span class="icon">📥</span>
-                        <span>Download</span>
+                        <span>Save PNG</span>
+                    </button>
+                    <button class="action-btn" id="downloadSvgBtn">
+                        <span class="icon">📐</span>
+                        <span>Save SVG</span>
                     </button>
                     <button class="action-btn" id="copyBtn">
                         <span class="icon">📋</span>
@@ -172,6 +176,10 @@
                     <button class="action-btn" id="shareBtn">
                         <span class="icon">🔗</span>
                         <span>Share</span>
+                    </button>
+                    <button class="action-btn action-btn-wide" id="signBtn" hidden>
+                        <span class="icon">🖨️</span>
+                        <span>Print WiFi sign</span>
                     </button>
                 </div>
             </div>
@@ -190,9 +198,18 @@
     </div>
 </div>
 
+<section class="wifi-sign" id="wifiSign">
+    <h2>WiFi</h2>
+    <p class="sign-hint">Point your phone camera at the code to connect</p>
+    <div class="sign-code" id="signCode"></div>
+    <p class="sign-row"><span>Network</span><strong id="signNetwork"></strong></p>
+    <p class="sign-row" id="signPasswordRow"><span>Password</span><strong id="signPassword"></strong></p>
+</section>
+
 <section class="seo-content container">
     <h2>How to Create a WiFi QR Code</h2>
     <p>Share your WiFi network without dictating long passwords. Enter your network name (SSID), password, and encryption type above, and your QR code is generated instantly, right in your browser.</p>
+    <p>Need something for the wall? Use <strong>Print WiFi sign</strong> to get a ready-to-frame page with the code, network name and password.</p>
     <p>When guests scan the code with their phone camera, they connect to your WiFi automatically. Works with iPhone (iOS 11+), Android, and all modern devices. No app required.</p>
     <h3>Perfect for</h3>
     <ul>

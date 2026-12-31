@@ -668,6 +668,50 @@
         return canvas;
     }
 
+    // Vector counterpart of renderToCanvas, drawn in module units. `width` is the width of
+    // the code itself; `margin` (in modules) is added around it.
+    function toSVG(text, options = {}) {
+        const {matrix, size} = generate(text, options);
+        const margin = options.margin || 0;
+        const total = size + margin * 2;
+        const pixels = Math.round((options.width || 256) * total / size);
+        const style = options.style || 'classic';
+        const gradient = options.gradient || null;
+
+        const isSquare = (r, c) => matrix[r][c] === 1 && (style === 'classic' || isFinderRegion(r, c, size));
+        let path = '';
+        for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+                if (matrix[r][c] !== 1) continue;
+                const x = c + margin;
+                const y = r + margin;
+                if (isSquare(r, c)) {
+                    let run = 1;
+                    while (c + run < size && isSquare(r, c + run)) run++;
+                    path += `M${x} ${y}h${run}v1h-${run}z`;
+                    c += run - 1;
+                } else if (style === 'dots') {
+                    path += `M${x + 0.075} ${y + 0.5}a.425 .425 0 1 0 .85 0a.425 .425 0 1 0-.85 0z`;
+                } else {
+                    path += `M${x + 0.5} ${y}l.5 .5l-.5 .5l-.5-.5z`;
+                }
+            }
+        }
+
+        const end = margin + size;
+        const defs = gradient
+            ? `<defs><linearGradient id="qr-gradient" gradientUnits="userSpaceOnUse" x1="${margin}" y1="${margin}" x2="${end}" y2="${end}">` +
+              `<stop offset="0" stop-color="${gradient.from}"/><stop offset="1" stop-color="${gradient.to}"/></linearGradient></defs>`
+            : '';
+        const fill = gradient ? 'url(#qr-gradient)' : options.colorDark || '#000000';
+        const rendering = style === 'classic' ? ' shape-rendering="crispEdges"' : '';
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels}" height="${pixels}" viewBox="0 0 ${total} ${total}"${rendering}>` +
+            defs +
+            `<rect width="${total}" height="${total}" fill="${options.colorLight || '#ffffff'}"/>` +
+            `<path fill="${fill}" d="${path}"/></svg>`;
+    }
+
     function QRCode(container, options) {
         if (typeof options === 'string') {
             options = {text: options};
@@ -680,6 +724,7 @@
     QRCode.generate = generate;
     QRCode.renderToCanvas = renderToCanvas;
     QRCode.quietZone = quietZone;
+    QRCode.toSVG = toSVG;
 
     global.QRCode = QRCode;
 

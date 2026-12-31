@@ -105,6 +105,13 @@ describe('accessibility markup', () => {
     });
 });
 
+describe('form labels', () => {
+    it('labels both gradient colours', () => {
+        assert.match(render(home), /id="gradientFrom"[^>]* aria-label="Gradient start"/);
+        assert.match(render(home), /id="gradientTo"[^>]* aria-label="Gradient end"/);
+    });
+});
+
 describe('QR type navigation', () => {
     it('sits above the form and links every page', () => {
         for (const page of pages) {
